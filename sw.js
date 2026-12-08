@@ -1,5 +1,5 @@
 /* 여행AI비서 Service Worker — 오프라인 캐시 */
-const CACHE = 'travel-ai-v3';
+const CACHE = 'travel-ai-v4';
 const ASSETS = [
   '/ai-travel/',
   '/ai-travel/index.html',

@@ -69,6 +69,14 @@ header p{font-size:13.5px;opacity:.9;margin-top:8px}
 .ti-foot{font-size:11.5px;color:var(--sub);padding:9px 16px 13px}
 .ti-foot button{border:none;background:none;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer;padding:4px 2px}
 .prompt b.fill{color:var(--gold);background:#f7ecdd}
+.scard.hot{background:var(--teal);border-color:var(--teal);color:#fff}
+.scard.hot .sub{color:rgba(255,255,255,.75)}
+.scard.hot .emo{background:rgba(255,255,255,.14)}
+.scard.hot .prompt{background:#fff;border-color:transparent}
+.scard.hot .btn-copy{background:rgba(255,255,255,.16)}
+.scard.hot .btn-open{background:#fff;border-color:#fff;color:var(--teal)}
+.vguide{word-break:keep-all;font-size:12.5px;margin-top:10px;line-height:1.5;color:rgba(255,255,255,.9)}
+.vguide b{color:#fff}
 
 /* ---- tabs ---- */
 .tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;
@@ -367,6 +375,8 @@ let curAI = 'chatgpt';
 
 /* 질문 템플릿 — {키|대체문구}는 '내 여행' 정보로 채워짐. 비어 있으면 대체문구(기본 ○○) */
 const trip = [
+  {emo:'🗣️', ttl:'즉석 통역기', sub:'말이 안 통할 때 · 음성으로', hot:true,
+   p:'지금부터 통역만 해줘. 내가 한국어로 말하면 {lang|○○어}로 통역하고, 상대방이 {lang|○○어}로 말하면 한국어로 통역해줘.'},
   {emo:'🍜', ttl:'식당 메뉴 고르기', sub:'메뉴판 사진과 함께',
    p:'이 메뉴판에서 {people}명이 먹기 좋은 조합을 골라줘. 대표 메뉴 위주로, 너무 많이 시키지 않게 추천해줘. {lang|현지어} 주문 문장도 만들어줘. (메뉴판 사진 첨부)'},
   {emo:'🗺️', ttl:'지금 어디 갈까', sub:'남은 시간 활용',
@@ -377,8 +387,6 @@ const trip = [
    p:'{dest} 여행 중이야. 오늘 일정이 ○○ → ○○ → ○○ 인데 너무 무리일까? 각 이동시간, 체력 부담, 빼도 되는 장소를 기준으로 조정해줘.'},
   {emo:'💬', ttl:'직원에게 말하기', sub:'현지어 문장',
    p:'호텔 직원에게 "체크인은 했는데 방 정보를 아직 못 받았다"고 말하고 싶어. 정중하지만 너무 길지 않은 {lang|현지어} 문장으로 만들어줘. 발음도 한글로 알려줘.'},
-  {emo:'🗣️', ttl:'즉석 통역기', sub:'음성 모드에서',
-   p:'지금부터 통역만 해줘. 내가 한국어로 말하면 {lang|○○어}로 통역하고, 상대방이 {lang|○○어}로 말하면 한국어로 통역해줘.'},
   {emo:'👕', ttl:'오늘의 코디', sub:'옷 사진 올려두고',
    p:'오늘 {dest}에 가. 먼저 오늘 {dest}의 날씨와 기온을 확인하고, 그에 맞춰 올려둔 옷 사진 중에서 오늘 입을 코디를 상의·하의·겉옷·신발 조합으로 추천해줘.'},
   {emo:'🧾', ttl:'영수증 정산', sub:'사진 모아서',
@@ -536,14 +544,14 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;
 /* render 여행 중 */
 const tc=document.getElementById('tripCards');
 trip.forEach(c=>{
-  const el=document.createElement('div');el.className='scard';
+  const el=document.createElement('div');el.className='scard'+(c.hot?' hot':'');
   el.innerHTML=`<div class="top"><div class="emo">${c.emo}</div>
     <div><div class="ttl">${c.ttl}</div><div class="sub">${c.sub}</div></div></div>
     <div class="prompt"></div>
     <div class="btns">
       <button class="btn btn-copy">📋 복사</button>
       <button class="btn btn-open">↗ <span class="openlbl">AI</span>로 열기</button>
-    </div>`;
+    </div>${c.hot?'<div class="vguide"></div>':''}`;
   c.el=el.querySelector('.prompt');
   /* 누르는 순간의 시각·정보로 채워서 보냄 */
   el.querySelector('.btn-copy').onclick=e=>{renderTrip();copy(fillText(c.p),e.currentTarget);};
@@ -869,6 +877,10 @@ function recall(k,def){try{const s=localStorage.getItem(k);return s==null?def:JS
 function applyAI(){
   document.querySelectorAll('#aiSeg button').forEach(x=>x.classList.toggle('on',x.dataset.ai===curAI));
   document.querySelectorAll('.openlbl').forEach(s=>s.textContent=aiName[curAI]);
+  /* 통역 카드 안내: 열린 대화에서 음성으로 이어가기 */
+  document.querySelectorAll('.vguide').forEach(g=>g.innerHTML=curAI==='gemini'
+    ? '① 열리면 붙여넣고 보내기<br>② 🎙 <b>Live</b> 버튼 누르고 말하기'
+    : '① 열리면 그대로 보내기<br>② 그 대화에서 🎙 <b>음성</b> 버튼 누르고 말하기');
 }
 document.querySelectorAll('#aiSeg button').forEach(b=>{
   b.onclick=()=>{curAI=b.dataset.ai;store('ai',curAI);applyAI();toast(aiName[curAI]+' 선택됨');};
