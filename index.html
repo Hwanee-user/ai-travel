@@ -117,15 +117,31 @@ section.on{display:block}
 
 /* ---- 짐 체크리스트 ---- */
 .pack-input{display:flex;gap:8px;margin-bottom:14px}
-.pack-input input{flex:1;border:1.5px solid var(--sand);border-radius:11px;padding:10px 12px;
+.pack-input .btn{white-space:nowrap}
+.pack-input input{flex:1;min-width:0;border:1.5px solid var(--sand);border-radius:11px;padding:10px 12px;
   font-size:14px;font-family:inherit;background:#fff}
 .pack-input input:focus{outline:none;border-color:var(--teal)}
 .pack-grp{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;
   margin-bottom:12px;border:1px solid #ece8e0}
 .pack-grp h4{font-size:14px;font-weight:800;color:var(--teal2);margin-bottom:9px}
-.pitem{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px;cursor:pointer}
+.pitem{display:flex;align-items:center;gap:6px}
+.pitem label{flex:1;display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;cursor:pointer;min-width:0}
 .pitem input{width:19px;height:19px;accent-color:var(--teal);flex-shrink:0}
 .pitem.checked span{text-decoration:line-through;color:#aaa}
+.pdel{border:none;background:none;color:var(--sub);font-size:18px;width:36px;height:36px;cursor:pointer;flex-shrink:0}
+.padd{display:flex;gap:6px;margin-top:6px}
+.padd input{flex:1;min-width:0;border:1.5px dashed var(--sand);border-radius:10px;padding:8px 10px;
+  font-size:14px;font-family:inherit;background:#fff}
+.padd input:focus{outline:none;border-style:solid;border-color:var(--teal)}
+.padd button{border:none;background:var(--teal-l);color:var(--teal);font-weight:700;font-family:inherit;
+  border-radius:10px;padding:0 14px;font-size:13.5px;cursor:pointer}
+.pack-prog{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 16px;
+  margin-bottom:12px;border:1px solid #ece8e0}
+.pp-top{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--teal)}
+.pp-reset{border:none;background:none;color:var(--sub);font-size:12.5px;font-family:inherit;
+  text-decoration:underline;cursor:pointer;padding:6px 0}
+.pp-track{height:7px;background:var(--teal-l);border-radius:4px;margin-top:6px;overflow:hidden}
+.pp-bar{height:100%;width:0;background:var(--teal);border-radius:4px;transition:width .25s}
 
 /* ---- toast ---- */
 .toast{position:fixed;bottom:104px;left:50%;transform:translateX(-50%) translateY(20px);
@@ -234,7 +250,11 @@ section.on{display:block}
   <!-- ===== 짐 ===== -->
   <section id="tab-pack">
     <div class="sec-h">짐 체크리스트</div>
-    <div class="sec-d">기본 목록이에요. 항목을 눌러 체크하세요.</div>
+    <div class="sec-d">항목을 눌러 체크하세요. 체크한 내용은 이 기기에 저장돼요.</div>
+    <div class="pack-prog">
+      <div class="pp-top"><b id="packCount">0 / 0 챙김</b><button class="pp-reset" onclick="packReset()">전체 초기화</button></div>
+      <div class="pp-track"><div class="pp-bar" id="packBar"></div></div>
+    </div>
     <div class="pack-input">
       <input id="packDest" type="text" placeholder="여행지 입력 (예: 오사카 5일)">
       <button class="btn btn-open" style="flex:0 0 auto;padding:10px 14px" onclick="packPrompt()">↗ AI로 더 받기</button>
@@ -501,17 +521,58 @@ function sosAIPrompt(){
 function sosAICopy(btn){copy(sosAIPrompt(),btn);}
 function sosAIOpen(){openAI(sosAIPrompt());}
 
-/* render 짐 */
+/* render 짐 — 체크 상태·추가 항목은 기기에 저장 */
 const pl=document.getElementById('packList');
-let pid=0;
-Object.entries(packData).forEach(([grp,items])=>{
-  const el=document.createElement('div');el.className='pack-grp';
-  el.innerHTML=`<h4>${grp}</h4>`+items.map(it=>{const id='p'+(pid++);
-    return `<label class="pitem"><input type="checkbox" id="${id}"><span>${it}</span></label>`}).join('');
-  pl.appendChild(el);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pack = Object.assign({checked:{}, custom:{}}, recall('pack',{}));
+const pkey=(g,it)=>g+'|'+it;
+function savePack(){store('pack',pack);}
+
+function renderPack(){
+  let total=0, done=0;
+  pl.innerHTML=Object.entries(packData).map(([grp,items])=>{
+    const custom=pack.custom[grp]||[];
+    const rows=[...items.map(it=>[it,false]),...custom.map(it=>[it,true])].map(([it,mine])=>{
+      const on=!!pack.checked[pkey(grp,it)]; total++; if(on) done++;
+      return `<div class="pitem${on?' checked':''}" data-g="${esc(grp)}" data-i="${esc(it)}">
+        <label><input type="checkbox"${on?' checked':''}><span>${esc(it)}</span></label>
+        ${mine?'<button class="pdel" aria-label="항목 삭제">×</button>':''}</div>`;
+    }).join('');
+    return `<div class="pack-grp"><h4>${esc(grp)}</h4>${rows}
+      <form class="padd" data-g="${esc(grp)}"><input type="text" placeholder="+ 항목 추가" maxlength="40" aria-label="${esc(grp)} 항목 추가"><button>추가</button></form></div>`;
+  }).join('');
+  document.getElementById('packCount').textContent=`${done} / ${total} 챙김`;
+  document.getElementById('packBar').style.width=(total?done/total*100:0)+'%';
+}
+pl.addEventListener('change',e=>{
+  const row=e.target.closest('.pitem'); if(!row) return;
+  const k=pkey(row.dataset.g,row.dataset.i);
+  if(e.target.checked) pack.checked[k]=true; else delete pack.checked[k];
+  savePack(); renderPack();
 });
-pl.querySelectorAll('.pitem input').forEach(cb=>{
-  cb.onchange=()=>cb.closest('.pitem').classList.toggle('checked',cb.checked);});
+pl.addEventListener('click',e=>{
+  if(!e.target.classList.contains('pdel')) return;
+  const row=e.target.closest('.pitem'), g=row.dataset.g, it=row.dataset.i;
+  pack.custom[g]=(pack.custom[g]||[]).filter(x=>x!==it);
+  delete pack.checked[pkey(g,it)];
+  savePack(); renderPack();
+});
+pl.addEventListener('submit',e=>{
+  e.preventDefault();
+  const g=e.target.dataset.g, inp=e.target.querySelector('input'), v=inp.value.trim();
+  if(!v) return;
+  const all=[...packData[g],...(pack.custom[g]||[])];
+  if(all.includes(v)){toast('이미 있는 항목이에요');return;}
+  (pack.custom[g]=pack.custom[g]||[]).push(v);
+  savePack(); renderPack();
+  pl.querySelector(`form.padd[data-g="${CSS.escape(g)}"] input`).focus();
+});
+function packReset(){
+  if(!Object.keys(pack.checked).length){toast('체크된 항목이 없어요');return;}
+  if(!confirm('체크 표시를 모두 지울까요? (추가한 항목은 남아요)')) return;
+  pack.checked={}; savePack(); renderPack(); toast('체크를 모두 지웠어요');
+}
+renderPack();
 
 function packPrompt(){
   const d=document.getElementById('packDest').value.trim()||'○○';
