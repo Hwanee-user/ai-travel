@@ -52,6 +52,24 @@ header p{font-size:13.5px;opacity:.9;margin-top:8px}
   font-family:inherit}
 .seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 
+/* ---- 내 여행 ---- */
+.trip-info{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-top:10px;
+  border:1px solid #ece8e0}
+.trip-info summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;align-items:center;gap:10px}
+.trip-info summary::-webkit-details-marker{display:none}
+.trip-info summary::after{content:"▾";margin-left:auto;color:var(--sub);transition:.2s}
+.trip-info[open] summary::after{transform:rotate(180deg)}
+.ti-h{font-size:14.5px;font-weight:800;flex-shrink:0}
+.ti-sum{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ti-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 16px}
+.ti-grid label{font-size:12px;font-weight:700;color:var(--sub);display:flex;flex-direction:column;gap:4px}
+.ti-grid input{border:1.5px solid var(--sand);border-radius:10px;padding:9px 10px;font-size:14px;
+  font-family:inherit;background:#fff;min-width:0;width:100%;color:var(--ink)}
+.ti-grid input:focus{outline:none;border-color:var(--teal)}
+.ti-foot{font-size:11.5px;color:var(--sub);padding:9px 16px 13px}
+.ti-foot button{border:none;background:none;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer;padding:4px 2px}
+.prompt b.fill{color:var(--gold);background:#f7ecdd}
+
 /* ---- tabs ---- */
 .tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;
   background:#fff;border-top:1px solid var(--sand);display:flex;z-index:50;
@@ -210,10 +228,21 @@ section.on{display:block}
     </div>
   </div>
 
+  <details class="trip-info" id="tripInfo">
+    <summary><span class="ti-h">✈️ 내 여행</span><span class="ti-sum" id="tiSum"></span></summary>
+    <div class="ti-grid">
+      <label>여행지<input data-k="dest" type="text" placeholder="예: 오사카" maxlength="30"></label>
+      <label>숙소 위치<input data-k="hotel" type="text" placeholder="예: 난바역" maxlength="30"></label>
+      <label>현지 언어<input data-k="lang" type="text" placeholder="예: 일본어" maxlength="15"></label>
+      <label>인원<input data-k="people" type="number" inputmode="numeric" min="1" max="99" placeholder="예: 2"></label>
+    </div>
+    <div class="ti-foot">이 기기에만 저장돼요 · <button type="button" id="tiClear">지우기</button></div>
+  </details>
+
   <!-- ===== 여행 중 ===== -->
   <section id="tab-trip" class="on">
     <div class="sec-h">여행 중 질문</div>
-    <div class="sec-d">○○ 부분은 복사한 뒤 내 상황에 맞게 바꾸세요.</div>
+    <div class="sec-d">위 <b>내 여행</b>에 적은 정보가 자동으로 들어가요. 남은 ○○ 부분만 바꿔서 쓰세요.</div>
     <div class="cards" id="tripCards"></div>
     <div class="note">
       질문 공식 = 현재 상황 + 원하는 결과 + 제약조건<br>
@@ -322,23 +351,24 @@ section.on{display:block}
 <script>
 let curAI = 'chatgpt';
 
+/* 질문 템플릿 — {키|대체문구}는 '내 여행' 정보로 채워짐. 비어 있으면 대체문구(기본 ○○) */
 const trip = [
   {emo:'🍜', ttl:'식당 메뉴 고르기', sub:'메뉴판 사진과 함께',
-   p:'이 메뉴판에서 2명이 먹기 좋은 조합을 골라줘. 대표 메뉴 위주로, 너무 많이 시키지 않게 추천해줘. 현지어 주문 문장도 만들어줘. (메뉴판 사진 첨부)'},
+   p:'이 메뉴판에서 {people}명이 먹기 좋은 조합을 골라줘. 대표 메뉴 위주로, 너무 많이 시키지 않게 추천해줘. {lang|현지어} 주문 문장도 만들어줘. (메뉴판 사진 첨부)'},
   {emo:'🗺️', ttl:'지금 어디 갈까', sub:'남은 시간 활용',
-   p:'지금 오후 ○시이고 숙소는 ○○ 근처야. 오늘 남은 시간에 무리하지 않고 갈 만한 곳 2곳만 추천해줘. 이동시간까지 고려해서 순서대로 알려줘.'},
+   p:'{dest} 여행 중이야. 지금 {time}이고 숙소는 {hotel} 근처야. 오늘 남은 시간에 무리하지 않고 갈 만한 곳 2곳만 추천해줘. 이동시간까지 고려해서 순서대로 알려줘.'},
   {emo:'🚇', ttl:'길·교통 비교', sub:'안전까지 고려',
-   p:'지금 위치에서 숙소까지 가려고 해. 대중교통, 도보, 택시를 비교해서 추천해줘. 밤 시간 안전까지 고려해줘.'},
+   p:'{dest} 여행 중이야. 지금 위치에서 숙소({hotel})까지 가려고 해. 대중교통, 도보, 택시를 비교해서 추천해줘. 지금은 {time}이니 밤 시간 안전까지 고려해줘.'},
   {emo:'📋', ttl:'동선이 무리일까', sub:'일정 점검',
-   p:'오늘 일정이 ○○ → ○○ → ○○ 인데 너무 무리일까? 각 이동시간, 체력 부담, 빼도 되는 장소를 기준으로 조정해줘.'},
+   p:'{dest} 여행 중이야. 오늘 일정이 ○○ → ○○ → ○○ 인데 너무 무리일까? 각 이동시간, 체력 부담, 빼도 되는 장소를 기준으로 조정해줘.'},
   {emo:'💬', ttl:'직원에게 말하기', sub:'현지어 문장',
-   p:'호텔 직원에게 "체크인은 했는데 방 정보를 아직 못 받았다"고 말하고 싶어. 정중하지만 너무 길지 않은 현지어 문장으로 만들어줘. 발음도 한글로 알려줘.'},
+   p:'호텔 직원에게 "체크인은 했는데 방 정보를 아직 못 받았다"고 말하고 싶어. 정중하지만 너무 길지 않은 {lang|현지어} 문장으로 만들어줘. 발음도 한글로 알려줘.'},
   {emo:'🗣️', ttl:'즉석 통역기', sub:'음성 모드에서',
-   p:'지금부터 통역만 해줘. 내가 한국어로 말하면 ○○어로 통역하고, 상대방이 ○○어로 말하면 한국어로 통역해줘.'},
+   p:'지금부터 통역만 해줘. 내가 한국어로 말하면 {lang|○○어}로 통역하고, 상대방이 {lang|○○어}로 말하면 한국어로 통역해줘.'},
   {emo:'👕', ttl:'오늘의 코디', sub:'옷 사진 올려두고',
-   p:'오늘 ○○에 가. 먼저 오늘 ○○의 날씨와 기온을 확인하고, 그에 맞춰 올려둔 옷 사진 중에서 오늘 입을 코디를 상의·하의·겉옷·신발 조합으로 추천해줘.'},
+   p:'오늘 {dest}에 가. 먼저 오늘 {dest}의 날씨와 기온을 확인하고, 그에 맞춰 올려둔 옷 사진 중에서 오늘 입을 코디를 상의·하의·겉옷·신발 조합으로 추천해줘.'},
   {emo:'🧾', ttl:'영수증 정산', sub:'사진 모아서',
-   p:'이 영수증 사진들을 날짜별, 항목별로 정리하고 환율을 적용해서 원화 총액을 계산해줘. (영수증 사진 첨부)'},
+   p:'이 {dest} 여행 영수증 사진들을 날짜별, 항목별로 정리하고 환율을 적용해서 원화 총액을 계산해줘. (영수증 사진 첨부)'},
 ];
 
 /* 비상카드 데이터 — 긴급번호는 검증 완료(2026 기준). 영사콜센터 공통 +82-2-3210-0404 */
@@ -446,6 +476,25 @@ const aiURL = {
 const aiName = {chatgpt:'ChatGPT', claude:'클로드', gemini:'제미나이'};
 
 function hl(t){return t.replace(/○+/g,m=>'<b>'+m+'</b>')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ===== 내 여행 정보 → 질문 자동 채우기 ===== */
+let info = Object.assign({dest:'',hotel:'',lang:'',people:''}, recall('tripInfo',{}));
+function nowText(){
+  const d=new Date(), h=d.getHours(), m=d.getMinutes();
+  return (h<12?'오전 ':'오후 ')+((h%12)||12)+'시'+(m?' '+m+'분':'');
+}
+/* 채운 값은 \u0001…\u0002 로 감싸 표시용 강조에 씀 */
+function fillRaw(t){
+  return t.replace(/\{(\w+)(?:\|([^}]*))?\}/g,(m,k,fb)=>{
+    const v = k==='time' ? nowText() : String(info[k]||'').trim();
+    if(v) return '\u0001'+v+'\u0002';
+    return fb!==undefined ? fb : (k==='people' ? '○' : '○○');
+  });
+}
+const fillText=t=>fillRaw(t).replace(/[\u0001\u0002]/g,'');
+const fillHTML=t=>hl(esc(fillRaw(t))).replace(/\u0001/g,'<b class="fill">').replace(/\u0002/g,'</b>');
+const destOr=id=>document.getElementById(id).value.trim()||String(info.dest||'').trim()||'○○';
 
 function copy(text, btn){
   const done=()=>{toast('복사됐어요. AI에 붙여넣으세요');
@@ -476,15 +525,52 @@ trip.forEach(c=>{
   const el=document.createElement('div');el.className='scard';
   el.innerHTML=`<div class="top"><div class="emo">${c.emo}</div>
     <div><div class="ttl">${c.ttl}</div><div class="sub">${c.sub}</div></div></div>
-    <div class="prompt">${hl(c.p)}</div>
+    <div class="prompt"></div>
     <div class="btns">
       <button class="btn btn-copy">📋 복사</button>
       <button class="btn btn-open">↗ <span class="openlbl">AI</span>로 열기</button>
     </div>`;
-  el.querySelector('.btn-copy').onclick=e=>copy(c.p,e.currentTarget);
-  el.querySelector('.btn-open').onclick=()=>openAI(c.p);
+  c.el=el.querySelector('.prompt');
+  /* 누르는 순간의 시각·정보로 채워서 보냄 */
+  el.querySelector('.btn-copy').onclick=e=>{renderTrip();copy(fillText(c.p),e.currentTarget);};
+  el.querySelector('.btn-open').onclick=()=>{renderTrip();openAI(fillText(c.p));};
   tc.appendChild(el);
 });
+function renderTrip(){trip.forEach(c=>c.el.innerHTML=fillHTML(c.p));}
+renderTrip();
+setInterval(renderTrip,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) renderTrip();});
+
+/* '내 여행' 입력칸 */
+const tiBox=document.getElementById('tripInfo');
+const destInputs=['packDest','coDest'];
+function tiSummary(){
+  const parts=[info.dest,info.hotel&&('숙소 '+info.hotel),info.lang,info.people&&(info.people+'명')].filter(Boolean);
+  document.getElementById('tiSum').textContent=parts.length?parts.join(' · '):'적어두면 질문의 ○○가 자동으로 채워져요';
+}
+function syncDest(prev){
+  destInputs.forEach(id=>{const el=document.getElementById(id);
+    if(!el.value.trim()||el.value.trim()===prev) el.value=info.dest;});
+}
+tiBox.querySelectorAll('input[data-k]').forEach(inp=>{
+  inp.value=info[inp.dataset.k]||'';
+  inp.addEventListener('input',()=>{
+    const prev=info.dest;
+    info[inp.dataset.k]=inp.value.trim();
+    store('tripInfo',info);
+    if(inp.dataset.k==='dest') syncDest(prev);
+    renderTrip(); tiSummary();
+  });
+});
+document.getElementById('tiClear').onclick=()=>{
+  if(!confirm('내 여행 정보를 모두 지울까요?')) return;
+  const prev=info.dest;
+  info={dest:'',hotel:'',lang:'',people:''}; store('tripInfo',info);
+  tiBox.querySelectorAll('input[data-k]').forEach(i=>i.value='');
+  syncDest(prev); renderTrip(); tiSummary();
+};
+if(!Object.values(info).some(Boolean)) tiBox.open=true;
+syncDest(''); tiSummary();
 
 /* render 비상 — 나라 선택형 */
 const cpEl=document.getElementById('countryPick');
@@ -515,7 +601,7 @@ cpEl.querySelectorAll('button').forEach(b=>{
 renderSos();
 
 function sosAIPrompt(){
-  const dest=document.getElementById('sosDest').value.trim()||'○○';
+  const dest=document.getElementById('sosDest').value.trim()||'○○';  // 비상카드는 '목록에 없는 나라'용이라 자동 채움 안 함
   return `${dest} 여행 중 비상상황 대비 카드를 만들어줘. 여권 분실, 소매치기·도난, 갑자기 아플 때 각각의 대처 절차와, 그 나라의 경찰·구급차 긴급번호, 한국 영사콜센터(+82-2-3210-0404), 바로 쓸 수 있는 현지어 문장(한글 발음 포함)을 한 장으로 정리해줘.`;
 }
 function sosAICopy(btn){copy(sosAIPrompt(),btn);}
@@ -523,7 +609,6 @@ function sosAIOpen(){openAI(sosAIPrompt());}
 
 /* render 짐 — 체크 상태·추가 항목은 기기에 저장 */
 const pl=document.getElementById('packList');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let pack = Object.assign({checked:{}, custom:{}}, recall('pack',{}));
 const pkey=(g,it)=>g+'|'+it;
 function savePack(){store('pack',pack);}
@@ -575,7 +660,7 @@ function packReset(){
 renderPack();
 
 function packPrompt(){
-  const d=document.getElementById('packDest').value.trim()||'○○';
+  const d=destOr('packDest');
   const p=`${d} 여행이야. 날씨와 내 일정을 기준으로 빠뜨리기 쉬운 것까지 포함한 짐 체크리스트를 만들어줘.`;
   openAI(p);
 }
@@ -655,7 +740,7 @@ function loadCloset(){
 loadCloset();
 
 function coordPrompt(){
-  const dest=document.getElementById('coDest').value.trim()||'○○';
+  const dest=destOr('coDest');
   const note=document.getElementById('coNote').value.trim();
   const useWeather=document.getElementById('coTemp2').checked;
   let p;
