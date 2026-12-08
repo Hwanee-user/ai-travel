@@ -4,6 +4,7 @@
 ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보낼 수 있어요.
 
 **👉 바로 쓰기: https://hwanee-user.github.io/ai-travel/**
+**📄 소개 페이지: https://hwanee-user.github.io/ai-travel/intro/**
 
 이 앱은 AI를 직접 호출하지 않습니다. 질문만 만들어 주고, 답은 각자의 AI 계정으로 받기 때문에 무료입니다.
 

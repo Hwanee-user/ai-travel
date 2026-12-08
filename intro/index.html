@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>여행 AI 비서 소개</title>
+<link rel="icon" type="image/png" href="https://hwanee-user.github.io/ai-travel/icon-192.png">
+<style>
+:root{
+  --ink:#15201f; --paper:#f6f4ef; --card:#fffefb; --teal:#0f3d3a; --teal2:#1f5e54; --teal-l:#e3ede9;
+  --sub:#5e6b67; --line:#e6e1d6; --gold:#c98a3a; --gold-l:#f7ecdd; --red:#a4382e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#eef2f0; --paper:#111917; --card:#18231f; --teal:#8fd1c2; --teal2:#6fb8a8; --teal-l:#1f302b;
+    --sub:#a3b1ac; --line:#2a3833; --gold:#e0a95f; --gold-l:#33291b; --red:#e47c70;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#eef2f0; --paper:#111917; --card:#18231f; --teal:#8fd1c2; --teal2:#6fb8a8; --teal-l:#1f302b;
+  --sub:#a3b1ac; --line:#2a3833; --gold:#e0a95f; --gold-l:#33291b; --red:#e47c70;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
+  background:var(--paper);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;word-break:keep-all}
+img{display:block;max-width:100%}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+/* 히어로 */
+.hero{background:linear-gradient(155deg,#0f3d3a 0%,#1f5e54 100%);color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding-top:64px;padding-bottom:0}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.04em;opacity:.8}
+.hero h1{font-size:clamp(34px,5.4vw,54px);line-height:1.18;font-weight:800;letter-spacing:-.03em;margin:12px 0 18px}
+.hero p.lead{font-size:clamp(16px,2vw,19px);opacity:.92;max-width:30em}
+.ai-row{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 28px}
+.ai-row span{font-size:13px;font-weight:700;background:rgba(255,255,255,.14);padding:6px 13px;border-radius:20px}
+.cta{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#0f3d3a;font-weight:800;font-size:16px;
+  padding:14px 22px;border-radius:14px;text-decoration:none}
+.cta:hover{background:#e3ede9}
+.cta-sub{font-size:13px;opacity:.75;margin-top:12px}
+.hero .phone{margin:0 auto -90px;transform:rotate(2deg)}
+.hero-pad{height:120px}
+
+/* 폰 프레임 */
+.phone{width:min(300px,78vw);border-radius:38px;padding:10px;background:#0c1312;
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06) inset}
+.phone img{border-radius:29px;width:100%;height:auto}
+
+/* 세 단계 */
+section{padding:84px 0}
+.sec-label{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.06em}
+h2{font-size:clamp(26px,3.6vw,36px);line-height:1.28;font-weight:800;letter-spacing:-.025em;margin:8px 0 14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--teal-l);color:var(--teal);font-weight:800;
+  display:grid;place-items:center;margin-bottom:14px}
+.step h3{font-size:18px;font-weight:800;margin-bottom:6px}
+.step p{font-size:14.5px;color:var(--sub)}
+
+/* 기능 */
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.feat + .feat{margin-top:110px}
+.feat.flip .txt{order:2}
+.feat .phone{margin:0 auto}
+.feat p.desc{font-size:16.5px;color:var(--sub);max-width:28em}
+.points{list-style:none;margin-top:20px;display:grid;gap:10px}
+.points li{font-size:15px;padding-left:28px;position:relative}
+.points li::before{content:"✓";position:absolute;left:0;top:0;color:var(--teal2);font-weight:800}
+.chip{display:inline-block;font-size:13px;font-weight:700;color:var(--gold);background:var(--gold-l);
+  padding:2px 9px;border-radius:6px}
+.prompt{margin-top:22px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px 16px;
+  font-size:14.5px;color:var(--ink)}
+.prompt b{color:var(--gold);background:var(--gold-l);padding:0 4px;border-radius:4px;font-weight:700}
+
+/* 무료·개인정보 */
+.trust{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trust-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:30px}
+.trust-grid .ic{font-size:28px;margin-bottom:10px}
+.trust-grid h3{font-size:17px;font-weight:800;margin-bottom:6px}
+.trust-grid p{font-size:14.5px;color:var(--sub)}
+
+/* 마무리 */
+.end{text-align:center}
+.end .cta{background:#0f3d3a;color:#fff}
+.end .cta:hover{background:#1f5e54}
+.install{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:640px;margin:34px auto 0;text-align:left}
+.install div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;font-size:14.5px}
+.install b{display:block;margin-bottom:4px}
+footer{padding:28px 0 40px;text-align:center;font-size:12.5px;color:var(--sub)}
+
+@media (max-width:760px){
+  .hero .wrap{grid-template-columns:1fr;padding-top:44px;gap:34px}
+  .hero .phone{transform:none}
+  section{padding:64px 0}
+  .steps,.trust-grid{grid-template-columns:1fr}
+  .feat{grid-template-columns:1fr;gap:32px}
+  .feat.flip .txt{order:0}
+  .feat + .feat{margin-top:76px}
+  .install{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">여행 도우미 웹앱</div>
+      <h1>상황만 고르면,<br>AI에게 보낼 질문이<br>완성돼요.</h1>
+      <p class="lead">식당 메뉴판 앞에서, 낯선 역에서, 아침 옷장 앞에서. 뭐라고 물어야 할지 고민하지 말고 버튼 한 번으로 평소 쓰는 AI 앱에 바로 보내세요.</p>
+      <div class="ai-row"><span>ChatGPT</span><span>클로드</span><span>제미나이</span></div>
+      <a class="cta" href="https://hwanee-user.github.io/ai-travel/">지금 열어보기 →</a>
+      <div class="cta-sub">설치 없이 휴대폰 브라우저에서 바로 · 무료</div>
+    </div>
+    <div class="phone"><img src="shots/home.png" alt="앱 첫 화면: AI 선택과 내 여행 정보, 여행 중 질문 카드" width="780" height="1688"></div>
+  </div>
+  <div class="hero-pad"></div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="sec-label">HOW IT WORKS</div>
+    <h2>세 번만 누르면 끝</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>내 여행 적기</h3><p>여행지, 숙소 위치, 현지 언어, 인원을 한 번만 적어 두세요. 모든 질문에 자동으로 들어가요.</p></div>
+      <div class="step"><div class="n">2</div><h3>상황 고르기</h3><p>메뉴 고르기, 길 찾기, 통역, 코디, 비상 상황까지. 여행에서 자주 만나는 순간을 카드로 담았어요.</p></div>
+      <div class="step"><div class="n">3</div><h3>AI로 보내기</h3><p>"클로드로 열기"를 누르면 질문이 입력된 채로 AI 앱이 열려요. 답은 내 AI 계정으로 받아요.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+
+    <div class="feat">
+      <div class="txt">
+        <div class="sec-label">🧭 여행 중</div>
+        <h2>○○만 채우던 질문이<br>이제 알아서 완성돼요</h2>
+        <p class="desc">적어 둔 여행 정보와 지금 시각이 질문에 자동으로 들어갑니다. 채워진 부분은 색으로 표시돼서 한눈에 확인할 수 있어요.</p>
+        <div class="prompt"><b>오사카</b> 여행 중이야. 지금 <b>오후 2시 30분</b>이고 숙소는 <b>난바역</b> 근처야. 오늘 남은 시간에 무리하지 않고 갈 만한 곳 2곳만 추천해줘.</div>
+        <ul class="points">
+          <li>식당 메뉴, 일정 점검, 교통 비교 등 상황별 질문 8가지</li>
+          <li>현지어 문장 만들기와 음성 즉석 통역</li>
+          <li>영수증 사진 모아 원화로 정산</li>
+        </ul>
+      </div>
+      <div class="phone"><img src="shots/trip.png" alt="여행 중 질문 카드: 여행지, 시각, 숙소가 자동으로 채워진 모습" width="780" height="1688" loading="lazy"></div>
+    </div>
+
+    <div class="feat flip">
+      <div class="txt">
+        <div class="sec-label">👕 옷장</div>
+        <h2>가져온 옷 중에서<br>오늘의 코디를 골라줘요</h2>
+        <p class="desc">여행 가방에 넣은 옷을 찍어 두고, 오늘 입을 후보를 골라 보내면 AI가 그날 날씨를 확인해서 코디를 추천해요.</p>
+        <ul class="points">
+          <li>고른 옷 사진과 질문을 <span class="chip">한 번에</span> AI 앱으로 전송</li>
+          <li>"많이 걸음", "격식 있는 곳" 같은 오늘의 조건 반영</li>
+          <li>사진은 휴대폰에만 저장, 서버로 올라가지 않아요</li>
+        </ul>
+      </div>
+      <div class="phone"><img src="shots/closet-send.png" alt="옷장 화면: 옷 사진 9장 중 3벌을 골라 질문과 함께 보내기" width="780" height="1688" loading="lazy"></div>
+    </div>
+
+    <div class="feat">
+      <div class="txt">
+        <div class="sec-label">🆘 비상카드</div>
+        <h2>급할 때 바로 꺼내 보는<br>나라별 비상 대처법</h2>
+        <p class="desc">여권 분실, 소매치기, 갑자기 아플 때. 긴급번호와 대처 순서, 현지인에게 바로 보여줄 문장까지 한 화면에 정리했어요.</p>
+        <ul class="points">
+          <li>일본·베트남·태국·대만·홍콩·싱가포르·미국 내장</li>
+          <li>인터넷이 안 돼도 열려요</li>
+          <li>목록에 없는 나라는 AI로 비상카드 만들기</li>
+        </ul>
+      </div>
+      <div class="phone"><img src="shots/sos.png" alt="비상카드 화면: 일본 긴급번호와 여권 분실 대처 순서" width="780" height="1688" loading="lazy"></div>
+    </div>
+
+    <div class="feat flip">
+      <div class="txt">
+        <div class="sec-label">🧳 짐 체크</div>
+        <h2>며칠에 걸쳐 싸도<br>체크한 건 그대로</h2>
+        <p class="desc">기본 체크리스트에 내 물건을 더하고, 얼마나 챙겼는지 진행률로 확인하세요. 빠뜨리기 쉬운 건 AI에게 더 물어볼 수 있어요.</p>
+        <ul class="points">
+          <li>체크 상태 자동 저장</li>
+          <li>나만의 항목 추가·삭제</li>
+          <li>여행지에 맞춘 추가 목록을 AI로 받기</li>
+        </ul>
+      </div>
+      <div class="phone"><img src="shots/pack.png" alt="짐 체크 화면: 20개 중 8개 챙김 진행률" width="780" height="1688" loading="lazy"></div>
+    </div>
+
+  </div>
+</section>
+
+<section class="trust">
+  <div class="wrap">
+    <div class="sec-label">WHY</div>
+    <h2>가볍고, 무료이고, 내 기기에만</h2>
+    <div class="trust-grid">
+      <div><div class="ic">💸</div><h3>완전 무료</h3><p>앱이 AI를 직접 부르지 않아요. 질문만 만들어 주고, 답은 이미 쓰고 있는 AI 계정으로 받으니 추가 비용이 없어요.</p></div>
+      <div><div class="ic">🔒</div><h3>정보는 내 휴대폰에만</h3><p>여행 정보, 짐 목록, 옷 사진 모두 이 기기에만 저장돼요. 회원가입도, 서버 업로드도 없어요.</p></div>
+      <div><div class="ic">📶</div><h3>오프라인에서도</h3><p>한 번 열어 두면 데이터가 안 터지는 곳에서도 비상카드와 체크리스트를 볼 수 있어요.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="end">
+  <div class="wrap">
+    <h2>다음 여행, 주머니 속 AI 비서와 함께</h2>
+    <p style="color:var(--sub);margin-bottom:26px">홈 화면에 추가하면 앱처럼 쓸 수 있어요.</p>
+    <a class="cta" href="https://hwanee-user.github.io/ai-travel/">여행 AI 비서 열기 →</a>
+    <div class="install">
+      <div><b>아이폰 (Safari)</b>공유 버튼 → "홈 화면에 추가"</div>
+      <div><b>안드로이드 (Chrome)</b>메뉴(⋮) → "앱 설치" 또는 "홈 화면에 추가"</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  나만의 여행 AI 비서 · 테스트 프로토타입<br>
+  화면 속 옷 이미지는 시안용 예시(유니클로 상품 사진)입니다.
+</footer>
+
+</body>
+</html>
