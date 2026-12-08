@@ -105,7 +105,7 @@ section.on{display:block}
   justify-content:center;gap:5px}
 .btn-copy{background:var(--teal);color:#fff}
 .btn-copy:active{background:var(--teal2)}
-.btn-open{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+.btn-open{background:#fff;color:var(--teal);border:1.5px solid var(--teal);gap:0;white-space:nowrap}
 .btn-open:active{background:var(--teal-l)}
 .btn.done{background:var(--gold)!important;color:#fff!important;border-color:var(--gold)!important}
 
@@ -179,9 +179,21 @@ section.on{display:block}
   box-shadow:var(--sh);animation:pop .2s ease}
 @keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 .gitem img{width:100%;height:100%;object-fit:cover;display:block}
-.gitem .del{position:absolute;top:5px;right:5px;width:24px;height:24px;border:none;border-radius:50%;
-  background:rgba(21,32,31,.72);color:#fff;font-size:14px;cursor:pointer;line-height:1;
+.gitem{cursor:pointer;outline:3px solid transparent;outline-offset:-3px;transition:outline-color .15s}
+.gitem.sel{outline-color:var(--gold)}
+.gitem .del{position:absolute;top:4px;right:4px;width:32px;height:32px;border:none;border-radius:50%;
+  background:rgba(21,32,31,.72);color:#fff;font-size:17px;cursor:pointer;line-height:1;
   display:grid;place-items:center}
+.gitem .chk{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;
+  border:2px solid #fff;background:rgba(21,32,31,.35);color:transparent;font-size:14px;font-weight:800;
+  display:grid;place-items:center;pointer-events:none}
+.gitem.sel .chk{background:var(--gold);color:#fff}
+.closet-hint{font-size:12.5px;color:var(--sub);margin:-4px 0 10px}
+.btn-share{width:100%;margin-top:8px;gap:0;white-space:nowrap;background:var(--gold);color:#fff;padding:12px 6px}
+.btn-share.dim{opacity:.55}
+.btn-open .openlbl{margin-left:.3em}
+#selN{margin-left:.25em}
+.btn-share[hidden]{display:none}
 .gitem .tag{position:absolute;bottom:0;left:0;right:0;background:rgba(21,32,31,.7);color:#fff;
   font-size:10.5px;padding:3px 6px;text-align:center}
 .closet-empty{text-align:center;color:var(--sub);font-size:13px;padding:34px 12px;
@@ -269,7 +281,7 @@ section.on{display:block}
         <input id="sosDest" type="text" placeholder="나라·도시 입력 (예: 스페인 바르셀로나)">
       </div>
       <div class="btns">
-        <button class="btn btn-copy" onclick="sosAICopy(this)">📋 비상카드 질문 복사</button>
+        <button class="btn btn-copy" onclick="sosAICopy(this)">📋 질문 복사</button>
         <button class="btn btn-open" onclick="sosAIOpen()">↗ <span class="openlbl">AI</span>로 만들기</button>
       </div>
     </div>
@@ -302,6 +314,7 @@ section.on{display:block}
     <input id="camIn" type="file" accept="image/*" capture="environment" multiple hidden>
     <input id="galIn" type="file" accept="image/*" multiple hidden>
 
+    <div id="closetHint" class="closet-hint" style="display:none">오늘 입을 후보를 눌러 고르면, 사진과 질문을 AI 앱으로 함께 보낼 수 있어요.</div>
     <div id="gallery" class="gallery"></div>
     <div id="closetEmpty" class="closet-empty">
       <div class="big">👕</div>
@@ -324,6 +337,7 @@ section.on{display:block}
         <button class="btn btn-copy" onclick="coordCopy(this)">📋 코디 질문 복사</button>
         <button class="btn btn-open" onclick="coordOpen()">↗ <span class="openlbl">AI</span>로 열기</button>
       </div>
+      <button class="btn btn-share" id="shareBtn" onclick="shareCloset()" hidden>📤 고른 옷 <span id="selN">0</span>벌 + 질문 보내기</button>
     </div>
     <div class="note">
       옷 사진을 AI에 올리는 건 한 번만 하면 돼요. AI 앱의 프로젝트(또는 Gem)에<br>
@@ -666,91 +680,180 @@ function packPrompt(){
 }
 
 /* ===== 옷장 갤러리 =====
-   사진은 이 기기에만 저장됩니다(localStorage). 서버로 안 올라가요.
-   ※ Claude.ai 미리보기에선 저장이 막혀 새로고침 시 사라질 수 있지만,
-     실제 폰 브라우저·GitHub Pages 등에 올리면 정상 저장됩니다. */
-let closet = [];   // {id, src}
-let storageOK = true;   // 저장 가능 여부
+   사진은 이 기기에만 저장됩니다(IndexedDB, 안 되면 localStorage). 서버로 안 올라가요.
+   예전 버전(localStorage 'closet')에 저장된 사진은 처음 열 때 IndexedDB로 옮깁니다. */
+let closet = [];          // {id, src}
+let storageOK = true;     // 저장 가능 여부
+const selected = new Set();
+const MAX_SEND = 10;
 
 const galEl = document.getElementById('gallery');
 const emptyEl = document.getElementById('closetEmpty');
 
-function renderCloset(){
-  galEl.innerHTML = closet.map(c=>`
-    <div class="gitem">
-      <img src="${c.src}" alt="옷">
-      <button class="del" onclick="removeCloth(${c.id})">×</button>
-    </div>`).join('');
-  emptyEl.style.display = closet.length ? 'none' : 'block';
-  saveCloset();
+/* --- 저장소 (IndexedDB) --- */
+const DB = {
+  db: null,
+  open(){
+    return new Promise((res, rej) => {
+      if(!('indexedDB' in window)) return rej(new Error('no idb'));
+      const r = indexedDB.open('travel-ai', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('closet', {keyPath:'id'});
+      r.onsuccess = () => res(this.db = r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  run(mode, fn){
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('closet', mode);
+      const req = fn(t.objectStore('closet'));
+      t.oncomplete = () => res(req && req.result);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error);
+    });
+  },
+  all(){ return this.run('readonly', s => s.getAll()); },
+  put(items){ return this.run('readwrite', s => { items.forEach(it => s.put(it)); }); },
+  del(id){ return this.run('readwrite', s => s.delete(id)); },
+};
+function saveLocal(){
+  try{ localStorage.setItem('closet', JSON.stringify(closet)); storageOK = true; }
+  catch(e){ storageOK = false;
+    if(e && (e.name==='QuotaExceededError' || /quota/i.test(e.message||''))) toast('저장 공간이 가득 찼어요. 일부 사진을 지워 주세요'); }
+}
+function persistAdd(items){
+  if(DB.db) return DB.put(items).catch(() => { storageOK = false; toast('사진을 저장하지 못했어요. 일부 사진을 지워 주세요'); });
+  saveLocal();
+}
+function persistDel(id){
+  if(DB.db) return DB.del(id).catch(() => {});
+  saveLocal();
+}
+async function loadCloset(){
+  const legacy = recall('closet', null);
+  try{
+    await DB.open();
+    if(Array.isArray(legacy) && legacy.length){
+      await DB.put(legacy);
+      try{ localStorage.removeItem('closet'); }catch(e){}
+    }
+    closet = (await DB.all()) || [];
+    closet.sort((a, b) => a.id - b.id);
+  }catch(e){
+    DB.db = null;
+    closet = Array.isArray(legacy) ? legacy : [];
+    try{ localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); }catch(_){ storageOK = false; }
+  }
+  renderCloset();
 }
 
+/* --- 화면 --- */
+function renderCloset(){
+  galEl.innerHTML = closet.map(c => `
+    <div class="gitem${selected.has(c.id) ? ' sel' : ''}" data-id="${c.id}" role="button" aria-pressed="${selected.has(c.id)}" aria-label="옷 사진 선택">
+      <img src="${c.src}" alt="옷">
+      <span class="chk">✓</span>
+      <button class="del" aria-label="사진 삭제">×</button>
+    </div>`).join('');
+  emptyEl.style.display = closet.length ? 'none' : 'block';
+  document.getElementById('closetHint').style.display = closet.length ? 'block' : 'none';
+  updateShare();
+}
+galEl.addEventListener('click', e => {
+  const item = e.target.closest('.gitem'); if(!item) return;
+  const id = Number(item.dataset.id);
+  if(e.target.classList.contains('del')){
+    if(!confirm('이 옷 사진을 지울까요?')) return;
+    closet = closet.filter(c => c.id !== id); selected.delete(id);
+    persistDel(id); renderCloset(); return;
+  }
+  if(selected.has(id)) selected.delete(id);
+  else if(selected.size >= MAX_SEND){ toast(`한 번에 ${MAX_SEND}벌까지 보낼 수 있어요`); return; }
+  else selected.add(id);
+  renderCloset();
+});
+
 function addFiles(files){
-  const arr=[...files].slice(0,30);
-  let pending=arr.length;
+  const arr = [...files].slice(0, 30);
+  let pending = arr.length;
   if(!pending) return;
-  arr.forEach(file=>{
-    const reader=new FileReader();
-    reader.onload=e=>{
+  const added = [];
+  const finish = () => {
+    if(--pending) return;
+    persistAdd(added); renderCloset();
+    if(storageOK) toast(added.length + '장 추가됨 · 저장됨');
+    else toast(added.length + '장 추가됨 (이 화면에선 임시 저장)');
+  };
+  arr.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
       // 용량 절약 위해 리사이즈 후 저장
-      const img=new Image();
-      img.onload=()=>{
-        const max=720, sc=Math.min(1,max/Math.max(img.width,img.height));
-        const cv=document.createElement('canvas');
-        cv.width=img.width*sc; cv.height=img.height*sc;
-        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-        closet.push({id:Date.now()+Math.random(), src:cv.toDataURL('image/jpeg',0.78)});
-        if(--pending===0){
-          renderCloset();
-          if(storageOK) toast(arr.length+'장 추가됨 · 저장됨');
-          else toast(arr.length+'장 추가됨 (이 화면에선 임시 저장)');
-        }
+      const img = new Image();
+      img.onload = () => {
+        const max = 720, sc = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = img.width * sc; cv.height = img.height * sc;
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        const item = {id: Date.now() + Math.random(), src: cv.toDataURL('image/jpeg', 0.78)};
+        closet.push(item); added.push(item);
+        finish();
       };
-      img.onerror=()=>{if(--pending===0)renderCloset();};
-      img.src=e.target.result;
+      img.onerror = finish;
+      img.src = e.target.result;
     };
+    reader.onerror = finish;
     reader.readAsDataURL(file);
   });
 }
-function removeCloth(id){closet=closet.filter(c=>c.id!==id);renderCloset();}
 
-document.getElementById('camIn').onchange=e=>{addFiles(e.target.files);e.target.value='';};
-document.getElementById('galIn').onchange=e=>{addFiles(e.target.files);e.target.value='';};
-
-/* --- 기기 저장 (localStorage) --- */
-function saveCloset(){
-  try{
-    localStorage.setItem('closet', JSON.stringify(closet));
-    storageOK = true;
-  }catch(e){
-    storageOK = false;
-    // 미리보기 차단 or 용량 초과
-    if(e && (e.name==='QuotaExceededError' || /quota/i.test(e.message||''))){
-      toast('저장 공간이 가득 찼어요. 일부 사진을 지워 주세요');
-    }
-  }
-}
-function loadCloset(){
-  try{
-    const s = localStorage.getItem('closet');
-    if(s){ closet = JSON.parse(s) || []; }
-  }catch(e){ closet = []; }
-  renderCloset();
-}
+document.getElementById('camIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+document.getElementById('galIn').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 loadCloset();
 
-function coordPrompt(){
-  const dest=destOr('coDest');
-  const note=document.getElementById('coNote').value.trim();
-  const useWeather=document.getElementById('coTemp2').checked;
+/* --- 사진 + 질문 함께 보내기 (휴대폰 공유 창) --- */
+const canShareFiles = (() => {
+  try{ return !!(navigator.canShare && navigator.canShare({files:[new File(['x'], 't.jpg', {type:'image/jpeg'})]})); }
+  catch(e){ return false; }
+})();
+/* dataURL → File (동기 변환: 공유는 버튼을 누른 직후에 바로 호출해야 해서) */
+function toFile(src, i){
+  const bin = atob(src.split(',')[1]);
+  const u = new Uint8Array(bin.length);
+  for(let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
+  return new File([u], `옷-${i + 1}.jpg`, {type:'image/jpeg'});
+}
+function updateShare(){
+  const btn = document.getElementById('shareBtn');
+  btn.hidden = !canShareFiles;
+  document.getElementById('selN').textContent = selected.size;
+  btn.classList.toggle('dim', !selected.size);
+}
+function shareCloset(){
+  if(!selected.size){ toast('보낼 옷 사진을 눌러서 골라 주세요'); return; }
+  const picks = closet.filter(c => selected.has(c.id)).slice(0, MAX_SEND);
+  const text = coordPrompt(true);
+  let files;
+  try{ files = picks.map((c, i) => toFile(c.src, i)); }
+  catch(e){ toast('사진을 준비하지 못했어요'); return; }
+  // 받는 앱이 글을 빼먹을 수 있어 클립보드에도 복사
+  if(navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  navigator.share({files, text})
+    .then(() => toast('질문도 복사돼 있어요. 글이 빠졌으면 붙여넣으세요'))
+    .catch(e => { if(e && e.name !== 'AbortError') toast('공유하지 못했어요. 질문 복사 후 사진을 직접 올려 주세요'); });
+}
+
+function coordPrompt(attached){
+  const dest = destOr('coDest');
+  const note = document.getElementById('coNote').value.trim();
+  const useWeather = document.getElementById('coTemp2').checked;
+  const photos = attached ? '첨부한 옷 사진' : '올려둔 옷 사진';
   let p;
   if(useWeather){
-    p=`오늘 ${dest}에 가. 먼저 오늘 ${dest}의 날씨와 기온(낮/저녁)을 확인하고, 그 날씨에 맞춰서 올려둔 옷 사진 중 오늘 입을 코디를 추천해줘.`;
+    p = `오늘 ${dest}에 가. 먼저 오늘 ${dest}의 날씨와 기온(낮/저녁)을 확인하고, 그 날씨에 맞춰서 ${photos} 중 오늘 입을 코디를 추천해줘.`;
   }else{
-    p=`올려둔 옷 사진 중에서 오늘 입을 코디를 추천해줘. 오늘은 ${dest}에 가.`;
+    p = `${photos} 중에서 오늘 입을 코디를 추천해줘. 오늘은 ${dest}에 가.`;
   }
-  if(note) p+=` 참고로 ${note}.`;
-  p+=` 가진 옷 안에서 골라 상의·하의·겉옷·신발 조합으로 알려주고, 날씨 대비 팁(우산, 겉옷 등)도 한 줄 덧붙여줘.`;
+  if(note) p += ` 참고로 ${note}.`;
+  p += ` 가진 옷 안에서 골라 상의·하의·겉옷·신발 조합으로 알려주고, 날씨 대비 팁(우산, 겉옷 등)도 한 줄 덧붙여줘.`;
   return p;
 }
 function coordCopy(btn){copy(coordPrompt(),btn);}
