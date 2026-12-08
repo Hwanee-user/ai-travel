@@ -52,22 +52,35 @@ header p{font-size:13.5px;opacity:.9;margin-top:8px}
   font-family:inherit}
 .seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 
-/* ---- 내 여행 ---- */
-.trip-info{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-top:10px;
-  border:1px solid #ece8e0}
-.trip-info summary{list-style:none;cursor:pointer;padding:13px 16px;display:flex;align-items:center;gap:10px}
-.trip-info summary::-webkit-details-marker{display:none}
-.trip-info summary::after{content:"▾";margin-left:auto;color:var(--sub);transition:.2s}
-.trip-info[open] summary::after{transform:rotate(180deg)}
+/* ---- 내 여행 요약 바 ---- */
+.trip-bar{width:100%;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-top:10px;
+  border:1px solid #ece8e0;padding:13px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;
+  font-family:inherit;color:var(--ink);text-align:left}
 .ti-h{font-size:14.5px;font-weight:800;flex-shrink:0}
-.ti-sum{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ti-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 16px}
+.ti-sum{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.ti-edit{font-size:12.5px;font-weight:700;color:var(--teal);flex-shrink:0}
+.ti-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ti-grid label{font-size:12px;font-weight:700;color:var(--sub);display:flex;flex-direction:column;gap:4px}
-.ti-grid input{border:1.5px solid var(--sand);border-radius:10px;padding:9px 10px;font-size:14px;
+.ti-grid input{border:1.5px solid var(--sand);border-radius:10px;padding:10px 11px;font-size:16px;
   font-family:inherit;background:#fff;min-width:0;width:100%;color:var(--ink)}
 .ti-grid input:focus{outline:none;border-color:var(--teal)}
-.ti-foot{font-size:11.5px;color:var(--sub);padding:9px 16px 13px}
-.ti-foot button{border:none;background:none;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer;padding:4px 2px}
+/* ---- 처음 실행 창 ---- */
+.ob{position:fixed;inset:0;z-index:120;background:rgba(15,61,58,.55);display:flex;align-items:flex-end;
+  justify-content:center;padding:0}
+.ob[hidden]{display:none}
+.ob-card{width:100%;max-width:520px;background:var(--paper);border-radius:26px 26px 0 0;
+  padding:26px 20px calc(18px + env(safe-area-inset-bottom));max-height:100%;overflow-y:auto;
+  animation:obUp .28s ease}
+@keyframes obUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.ob-emo{font-size:34px}
+.ob-card h2{font-size:23px;font-weight:800;letter-spacing:-.02em;margin:6px 0 6px}
+.ob-d{font-size:13.5px;color:var(--sub);margin-bottom:18px;line-height:1.55}
+.ob-lbl{font-size:12px;font-weight:700;color:var(--sub);margin:16px 0 6px}
+.ob-go{width:100%;margin-top:20px;padding:14px 6px;font-size:15.5px}
+.ob-skip{display:block;margin:8px auto 0;border:none;background:none;color:var(--sub);font:inherit;
+  font-size:13px;text-decoration:underline;padding:8px 12px;cursor:pointer}
+.reset-trip{display:block;margin:4px auto 20px;border:1px solid var(--sand);background:#fff;color:var(--sub);
+  font-family:inherit;font-size:13px;font-weight:600;border-radius:20px;padding:9px 16px;cursor:pointer}
 .prompt b.fill{color:var(--gold);background:#f7ecdd}
 .scard.hot{background:var(--teal);border-color:var(--teal);color:#fff}
 .scard.hot .sub{color:rgba(255,255,255,.75)}
@@ -248,16 +261,9 @@ section.on{display:block}
     </div>
   </div>
 
-  <details class="trip-info" id="tripInfo">
-    <summary><span class="ti-h">✈️ 내 여행</span><span class="ti-sum" id="tiSum"></span></summary>
-    <div class="ti-grid">
-      <label>여행지<input data-k="dest" type="text" placeholder="예: 오사카" maxlength="30"></label>
-      <label>숙소 위치<input data-k="hotel" type="text" placeholder="예: 난바역" maxlength="30"></label>
-      <label>현지 언어<input data-k="lang" type="text" placeholder="예: 일본어" maxlength="15"></label>
-      <label>인원<input data-k="people" type="number" inputmode="numeric" min="1" max="99" placeholder="예: 2"></label>
-    </div>
-    <div class="ti-foot">이 기기에만 저장돼요 · <button type="button" id="tiClear">지우기</button></div>
-  </details>
+  <button type="button" class="trip-bar" id="tripBar" aria-haspopup="dialog">
+    <span class="ti-h">✈️ 내 여행</span><span class="ti-sum" id="tiSum"></span><span class="ti-edit">수정</span>
+  </button>
 
   <!-- ===== 여행 중 ===== -->
   <section id="tab-trip" class="on">
@@ -358,6 +364,30 @@ section.on{display:block}
     여러분의 AI 계정으로 답을 받습니다. 그래서 무료예요.
     <div class="proto-tag">테스트 프로토타입</div>
   </div>
+  <button type="button" class="reset-trip" id="tiReset">🔄 여행 정보 초기화</button>
+</div>
+
+<!-- ===== 처음 실행 / 내 여행 수정 창 ===== -->
+<div class="ob" id="onboard" hidden>
+  <form class="ob-card" id="obForm" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+    <div class="ob-emo">✈️</div>
+    <h2 id="obTitle">어디로 떠나세요?</h2>
+    <p class="ob-d">한 번만 적어 두면 모든 질문에 자동으로 들어가요.<br>이 기기에만 저장되고, 나중에 언제든 바꿀 수 있어요.</p>
+    <div class="ti-grid">
+      <label>여행지<input data-k="dest" type="text" placeholder="예: 오사카" maxlength="30" enterkeyhint="next"></label>
+      <label>숙소 위치<input data-k="hotel" type="text" placeholder="예: 난바역" maxlength="30" enterkeyhint="next"></label>
+      <label>현지 언어<input data-k="lang" type="text" placeholder="예: 일본어" maxlength="15" enterkeyhint="next"></label>
+      <label>인원<input data-k="people" type="number" inputmode="numeric" min="1" max="99" placeholder="예: 2" enterkeyhint="done"></label>
+    </div>
+    <div class="ob-lbl">주로 쓰는 AI</div>
+    <div class="seg" id="obAi">
+      <button type="button" data-ai="chatgpt">ChatGPT</button>
+      <button type="button" data-ai="claude">클로드</button>
+      <button type="button" data-ai="gemini">제미나이</button>
+    </div>
+    <button type="submit" class="btn btn-copy ob-go" id="obSave">시작하기</button>
+    <button type="button" class="ob-skip" id="obSkip">나중에 입력할게요</button>
+  </form>
 </div>
 
 <!-- ===== 탭바 ===== -->
@@ -563,36 +593,61 @@ renderTrip();
 setInterval(renderTrip,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) renderTrip();});
 
-/* '내 여행' 입력칸 */
-const tiBox=document.getElementById('tripInfo');
+/* '내 여행' — 처음 실행 시 입력 창, 이후 요약 바에서 수정 */
+const obEl=document.getElementById('onboard');
+const obInputs=[...obEl.querySelectorAll('input[data-k]')];
 const destInputs=['packDest','coDest'];
 function tiSummary(){
   const parts=[info.dest,info.hotel&&('숙소 '+info.hotel),info.lang,info.people&&(info.people+'명')].filter(Boolean);
-  document.getElementById('tiSum').textContent=parts.length?parts.join(' · '):'적어두면 질문의 ○○가 자동으로 채워져요';
+  document.getElementById('tiSum').textContent=parts.length?parts.join(' · '):'여행 정보를 넣으면 질문이 자동으로 채워져요';
+  document.querySelector('#tripBar .ti-edit').textContent=parts.length?'수정':'입력';
 }
 function syncDest(prev){
   destInputs.forEach(id=>{const el=document.getElementById(id);
     if(!el.value.trim()||el.value.trim()===prev) el.value=info.dest;});
 }
-tiBox.querySelectorAll('input[data-k]').forEach(inp=>{
-  inp.value=info[inp.dataset.k]||'';
-  inp.addEventListener('input',()=>{
-    const prev=info.dest;
-    info[inp.dataset.k]=inp.value.trim();
-    store('tripInfo',info);
-    if(inp.dataset.k==='dest') syncDest(prev);
-    renderTrip(); tiSummary();
-  });
+function openOnboard(first){
+  obInputs.forEach(i=>i.value=info[i.dataset.k]||'');
+  document.getElementById('obTitle').textContent=first?'어디로 떠나세요?':'내 여행 수정';
+  document.getElementById('obSave').textContent=first?'시작하기':'저장';
+  document.getElementById('obSkip').textContent=first?'나중에 입력할게요':'닫기';
+  applyAI();
+  obEl.hidden=false; document.body.style.overflow='hidden';
+  if(!first) setTimeout(()=>obInputs[0].focus(),50);
+}
+function closeOnboard(){
+  store('onboarded',true);
+  obEl.hidden=true; document.body.style.overflow='';
+}
+document.getElementById('obForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const prev=info.dest;
+  obInputs.forEach(i=>info[i.dataset.k]=i.value.trim());
+  store('tripInfo',info);
+  syncDest(prev); renderTrip(); tiSummary(); closeOnboard();
+  toast(info.dest?info.dest+' 여행 정보를 저장했어요':'저장했어요');
 });
-document.getElementById('tiClear').onclick=()=>{
-  if(!confirm('내 여행 정보를 모두 지울까요?')) return;
+/* 입력칸에서 엔터 → 다음 칸, 마지막 칸이면 저장 */
+obInputs.forEach((inp,i)=>inp.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing) return;
+  if(i<obInputs.length-1){e.preventDefault();obInputs[i+1].focus();}
+}));
+document.getElementById('obSkip').onclick=closeOnboard;
+obEl.addEventListener('click',e=>{if(e.target===obEl) closeOnboard();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!obEl.hidden) closeOnboard();});
+document.getElementById('tripBar').onclick=()=>openOnboard(false);
+document.getElementById('tiReset').onclick=()=>{
+  if(!confirm('여행 정보(여행지·숙소·언어·인원)를 지우고 처음 화면을 다시 띄울까요?\n짐 체크와 옷 사진은 그대로 남아요.')) return;
   const prev=info.dest;
   info={dest:'',hotel:'',lang:'',people:''}; store('tripInfo',info);
-  tiBox.querySelectorAll('input[data-k]').forEach(i=>i.value='');
+  try{localStorage.removeItem('onboarded');}catch(e){}
   syncDest(prev); renderTrip(); tiSummary();
+  window.scrollTo({top:0});
+  openOnboard(true);
 };
-if(!Object.values(info).some(Boolean)) tiBox.open=true;
 syncDest(''); tiSummary();
+/* 처음 실행이면 입력 창 띄우기 (예전 버전에서 이미 정보를 넣은 사람은 제외) */
+if(!recall('onboarded',false) && !Object.values(info).some(Boolean)) openOnboard(true);
 
 /* render 비상 — 나라 선택형 */
 const cpEl=document.getElementById('countryPick');
@@ -875,14 +930,14 @@ function coordOpen(){
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
 function recall(k,def){try{const s=localStorage.getItem(k);return s==null?def:JSON.parse(s);}catch(e){return def;}}
 function applyAI(){
-  document.querySelectorAll('#aiSeg button').forEach(x=>x.classList.toggle('on',x.dataset.ai===curAI));
+  document.querySelectorAll('#aiSeg button, #obAi button').forEach(x=>x.classList.toggle('on',x.dataset.ai===curAI));
   document.querySelectorAll('.openlbl').forEach(s=>s.textContent=aiName[curAI]);
   /* 통역 카드 안내: 열린 대화에서 음성으로 이어가기 */
   document.querySelectorAll('.vguide').forEach(g=>g.innerHTML=curAI==='gemini'
     ? '① 열리면 붙여넣고 보내기<br>② 🎙 <b>Live</b> 버튼 누르고 말하기'
     : '① 열리면 그대로 보내기<br>② 그 대화에서 🎙 <b>음성</b> 버튼 누르고 말하기');
 }
-document.querySelectorAll('#aiSeg button').forEach(b=>{
+document.querySelectorAll('#aiSeg button, #obAi button').forEach(b=>{
   b.onclick=()=>{curAI=b.dataset.ai;store('ai',curAI);applyAI();toast(aiName[curAI]+' 선택됨');};
 });
 {const saved=recall('ai',null); if(aiName[saved]) curAI=saved;}
