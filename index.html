@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="여행AI비서">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <!-- Android -->
 <meta name="mobile-web-app-capable" content="yes">
 <title>여행 AI 비서</title>
@@ -619,6 +620,8 @@ document.querySelectorAll('#aiSeg button').forEach(b=>{
     document.querySelectorAll('.openlbl').forEach(s=>s.textContent=aiName[curAI]);
     toast(aiName[curAI]+' 선택됨');};
 });
+/* 시작 시 기본 AI 이름을 열기 버튼에 표시 */
+document.querySelectorAll('.openlbl').forEach(s=>s.textContent=aiName[curAI]);
 
 /* 탭 */
 document.querySelectorAll('.tabbar button').forEach(b=>{
