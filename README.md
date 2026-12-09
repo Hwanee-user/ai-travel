@@ -3,9 +3,9 @@
 여행 중 상황을 고르면 AI에게 보낼 질문을 만들어 주는 모바일 웹앱입니다.
 ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보낼 수 있어요.
 
-**👉 바로 쓰기: https://hwanee-user.github.io/ai-travel/**
+**👉 바로 쓰기: https://ai-travel-one.vercel.app/**
 
-**📄 소개 페이지: https://hwanee-user.github.io/ai-travel/intro/**
+**📄 소개 페이지: https://ai-travel-one.vercel.app/intro/**
 
 <img src="intro/qr.jpg" alt="앱으로 연결되는 QR 코드" width="160"><br>
 휴대폰 카메라로 찍으면 앱이 열려요. 처음이라면 소개 페이지가 먼저 보여요.
@@ -42,12 +42,13 @@ ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보�
 
 ## 구조 (수정하는 사람용)
 
-빌드 도구 없이 정적 파일만으로 동작하며 GitHub Pages로 배포됩니다.
+빌드 도구 없이 정적 파일만으로 동작하며 Vercel로 배포됩니다(main 브랜치에 올리면 자동 반영). 모든 경로가 상대 경로라 GitHub Pages(`/ai-travel/`)에서도 그대로 동작합니다.
 
 | 파일 | 내용 |
 |---|---|
 | `index.html` | 화면·스타일·동작 전부 (질문 문구는 `trip`, 비상카드는 `sosData`, 짐 목록은 `packData`) |
 | `sw.js` | 오프라인 캐시(서비스워커) |
+| `vercel.json` | Vercel 설정 (`/intro` → `/intro/` 자동 연결) |
 | `manifest.json` | 홈 화면 설치 정보 |
 | `icon-192.png`, `icon-512.png` | 앱 아이콘 |
 
