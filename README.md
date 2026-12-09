@@ -43,7 +43,7 @@ ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보�
 
 ## 구조 (수정하는 사람용)
 
-빌드 도구 없이 정적 파일만으로 동작하며 Vercel로 배포됩니다(main 브랜치에 올리면 자동 반영). 모든 경로가 상대 경로라 GitHub Pages(`/ai-travel/`)에서도 그대로 동작합니다.
+빌드 도구 없이 정적 파일만으로 동작하며 Vercel로 배포됩니다(main 브랜치에 올리면 자동 반영). 예전 GitHub Pages 주소(`hwanee-user.github.io/ai-travel/…`)로 들어오면 같은 화면의 Vercel 주소로 자동 이동합니다.
 
 | 파일 | 내용 |
 |---|---|
