@@ -33,6 +33,7 @@ ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보�
 ## 개인정보
 
 여행 정보, 짐 체크 상태, 옷 사진은 **모두 이 기기(브라우저)에만 저장**되고 서버로 전송되지 않습니다.
+서버(Supabase)에 저장되는 것은 사용자가 **문의하기**로 직접 보낸 내용(문의 종류·내용·선택 연락처·보낸 화면·브라우저 정보)뿐입니다.
 브라우저 데이터를 지우면 함께 삭제됩니다.
 
 ## 참고
@@ -48,8 +49,22 @@ ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보�
 |---|---|
 | `index.html` | 화면·스타일·동작 전부 (질문 문구는 `trip`, 비상카드는 `sosData`, 짐 목록은 `packData`) |
 | `sw.js` | 오프라인 캐시(서비스워커) |
+| `admin.html` | 문의 관리자 페이지 (로그인 필요) |
+| `supabase/setup.sql` | 문의 표·권한 설정 SQL |
 | `vercel.json` | Vercel 설정 (`/intro` → `/intro/` 자동 연결) |
 | `manifest.json` | 홈 화면 설치 정보 |
 | `icon-192.png`, `icon-512.png` | 앱 아이콘 |
+
+## 문의하기 · 관리자 페이지
+
+앱 맨 아래 **💬 문의하기**로 보낸 내용은 Supabase `inquiries` 표에 저장되고, 관리자는 `/admin.html`에서 로그인해 확인·처리완료 표시·삭제합니다.
+누구나 문의를 **등록**만 할 수 있고, **읽기·수정·삭제는 관리자 명단에 있는 계정만** 가능하도록 DB 권한(RLS)으로 막혀 있습니다.
+
+처음 한 번 설정 (Supabase 대시보드):
+1. **SQL Editor** → `supabase/setup.sql` 내용을 붙여넣고, 맨 아래 `관리자이메일@example.com`을 관리자 이메일로 바꾼 뒤 **Run**
+2. **Authentication → Users → Add user**: 같은 이메일·비밀번호로 계정 생성 (Auto Confirm 체크)
+3. **Authentication → Sign In / Providers**: **Allow new users to sign up** 끄기 (외부인의 회원가입 차단)
+
+관리자를 추가하려면 SQL Editor에서 `insert into public.admins (email) values ('추가할이메일');` 실행 후 2번처럼 계정을 만들면 됩니다.
 
 > **수정 후 꼭:** `sw.js`의 `CACHE` 버전(예: `travel-ai-v3` → `v4`)을 올려야 이미 설치한 휴대폰에도 새 버전이 반영됩니다.

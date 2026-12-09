@@ -1,5 +1,5 @@
 /* 여행AI비서 Service Worker — 오프라인 캐시 */
-const CACHE = 'travel-ai-v7';
+const CACHE = 'travel-ai-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,8 @@ self.addEventListener('activate', e => {
 
 /* 요청: 캐시 우선, 없으면 네트워크 */
 self.addEventListener('fetch', e => {
+  /* 이 사이트의 GET 요청만 캐시 처리. 문의 전송(POST)·외부 서버 요청은 그대로 통과 */
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request).then(cached => {
       if (cached) return cached;
