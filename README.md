@@ -7,8 +7,8 @@ ChatGPT · 클로드 · 제미나이 중 평소 쓰는 AI 앱으로 바로 보�
 
 **📄 소개 페이지: https://hwanee-user.github.io/ai-travel/intro/**
 
-<img src="intro/qr.png" alt="소개 페이지로 연결되는 QR 코드" width="160"><br>
-휴대폰 카메라로 찍으면 소개 페이지가 열려요.
+<img src="intro/qr.jpg" alt="앱으로 연결되는 QR 코드" width="160"><br>
+휴대폰 카메라로 찍으면 앱이 열려요. 처음이라면 소개 페이지가 먼저 보여요.
 
 이 앱은 AI를 직접 호출하지 않습니다. 질문만 만들어 주고, 답은 각자의 AI 계정으로 받기 때문에 무료입니다.
 
