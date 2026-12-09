@@ -1,11 +1,11 @@
 /* 여행AI비서 Service Worker — 오프라인 캐시 */
-const CACHE = 'travel-ai-v6';
+const CACHE = 'travel-ai-v7';
 const ASSETS = [
-  '/ai-travel/',
-  '/ai-travel/index.html',
-  '/ai-travel/manifest.json',
-  '/ai-travel/icon-192.png',
-  '/ai-travel/icon-512.png',
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
 ];
 
 /* 설치: 핵심 파일 캐시 */
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE).then(c => c.put(e.request, clone));
         }
         return res;
-      }).catch(() => caches.match('/ai-travel/index.html'));
+      }).catch(() => caches.match('./index.html'));
     })
   );
 });
